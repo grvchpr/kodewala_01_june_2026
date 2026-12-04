@@ -11,6 +11,7 @@ import com.kodewala.ecommerce.exception.ProductNotFoundException;
 import com.kodewala.ecommerce.model.CartItem;
 import com.kodewala.ecommerce.model.Customer;
 import com.kodewala.ecommerce.model.Order;
+import com.kodewala.ecommerce.model.OrderStatus;
 import com.kodewala.ecommerce.model.Product;
 import com.kodewala.ecommerce.repository.CustomerRepository;
 import com.kodewala.ecommerce.repository.OrderRepository;
@@ -22,717 +23,1261 @@ import com.kodewala.ecommerce.service.ProductService;
 
 public class EcommerceApplication {
 
-	public static void main(String[] args) {
+    private static final int GUEST_CART_ID = 0;
+
+    public static void main(String[] args) {
+
+        Scanner scanner = new Scanner(System.in);
+
+        // Repositories
+        ProductRepository productRepository = new ProductRepository();
+        CustomerRepository customerRepository = new CustomerRepository();
+        OrderRepository orderRepository = new OrderRepository();
+
+        // Services
+        ProductService productService = new ProductService(productRepository);
+        CustomerService customerService = new CustomerService(customerRepository);
+        CartService cartService = new CartService(productRepository);
+        OrderService orderService =
+                new OrderService(orderRepository, productRepository, cartService);
+
+        // Main menu
+        while (true) {
+
+            printMainMenu();
+
+            System.out.print("Enter your choice: ");
+            int choice = scanner.nextInt();
+
+            switch (choice) {
+
+                case 1:
+                    showAdminMenu(
+                            scanner,
+                            productService,
+                            customerService,
+                            orderService
+                    );
+                    break;
+
+                case 2:
+                    showCustomerMenu(
+                            scanner,
+                            productService,
+                            customerService,
+                            cartService,
+                            orderService
+                    );
+                    break;
+
+                case 3:
+                    System.out.println("\nThank you for using E-Commerce System.");
+                    scanner.close();
+                    return;
+
+                default:
+                    System.out.println("\nInvalid choice. Please try again.");
+            }
+        }
+    }
+
+    private static void printMainMenu() {
+        System.out.println("\n========================================");
+        System.out.println("          E-COMMERCE SYSTEM");
+        System.out.println("========================================");
+        System.out.println("1. Admin");
+        System.out.println("2. Customer");
+        System.out.println("3. Exit");
+        System.out.println("========================================");
+    }
+
+    // ============================================================
+    // ADMIN MENU
+    // ============================================================
+
+    private static void showAdminMenu(
+            Scanner scanner,
+            ProductService productService,
+            CustomerService customerService,
+            OrderService orderService) {
+
+        while (true) {
+
+            System.out.println("\n========================================");
+            System.out.println("              ADMIN MENU");
+            System.out.println("========================================");
+            System.out.println("1. Add Product");
+            System.out.println("2. View Products");
+            System.out.println("3. Search Product");
+            System.out.println("4. Update Product");
+            System.out.println("5. Delete Product");
+            System.out.println("6. View Customers");
+            System.out.println("7. Customer Management");
+            System.out.println("8. View All Orders");
+            System.out.println("9. Update Order Status");
+            System.out.println("10. Exit");
+            System.out.println("========================================");
+
+            System.out.print("Enter your choice: ");
+            int choice = scanner.nextInt();
+
+            switch (choice) {
+
+                case 1:
+                    addProduct(scanner, productService);
+                    break;
+
+                case 2:
+                    viewAllProducts(productService);
+                    break;
+
+                case 3:
+                    showAdminProductSearchMenu(scanner, productService);
+                    break;
+
+                case 4:
+                    showUpdateProductMenu(scanner, productService);
+                    break;
+
+                case 5:
+                    deleteProduct(scanner, productService);
+                    break;
+
+                case 6:
+                    viewAllCustomers(customerService);
+                    break;
+
+                case 7:
+                    showCustomerManagementMenu(
+                            scanner,
+                            customerService
+                    );
+                    break;
+
+                case 8:
+                    viewAllOrders(orderService);
+                    break;
+
+                case 9:
+                    updateOrderStatus(scanner, orderService);
+                    break;
+
+                case 10:
+                    return;
+
+                default:
+                    System.out.println("\nInvalid choice. Please try again.");
+            }
+        }
+    }
+
+    private static void addProduct(
+            Scanner scanner,
+            ProductService productService) {
+
+        System.out.println("\n========== ADD PRODUCT ==========");
+        scanner.nextLine();
+
+        System.out.print("Enter Product Name: ");
+        String productName = scanner.nextLine();
+
+        System.out.print("Enter Category: ");
+        String category = scanner.nextLine();
+
+        System.out.print("Enter Price: ");
+        double price = scanner.nextDouble();
+
+        System.out.print("Enter Quantity: ");
+        int quantity = scanner.nextInt();
+        scanner.nextLine();
+
+        System.out.print("Enter Brand: ");
+        String brand = scanner.nextLine();
+
+        Product product = new Product(
+                0,
+                productName,
+                category,
+                price,
+                quantity,
+                brand
+        );
+
+        try {
+            Product savedProduct = productService.addProduct(product);
+
+            System.out.println("\nProduct added successfully.");
+            System.out.println(
+                    "Generated Product ID : "
+                            + savedProduct.getProductId()
+            );
 
-		Scanner scanner = new Scanner(System.in);
+        } catch (IllegalArgumentException e) {
+            System.out.println(
+                    "\nUnable to add product: " + e.getMessage()
+            );
+        }
+    }
 
-		// Repositories
-		ProductRepository productRepository = new ProductRepository();
-		CustomerRepository customerRepository = new CustomerRepository();
-		OrderRepository orderRepository = new OrderRepository();
+    private static void viewAllProducts(ProductService productService) {
 
-		// Services
-		ProductService productService = new ProductService(productRepository);
-
-		CustomerService customerService = new CustomerService(customerRepository);
-
-		CartService cartService = new CartService(productRepository);
+        List<Product> products = productService.getAllProducts();
 
-		OrderService orderService = new OrderService(orderRepository, productRepository, cartService);
+        if (products.isEmpty()) {
+            System.out.println("\nNo products available.");
+            return;
+        }
 
-		// Main loop
-		while (true) {
+        System.out.println("\n========== ALL PRODUCTS ==========");
 
-			System.out.println("\n===== E-COMMERCE SYSTEM =====");
-			System.out.println("1. Admin");
-			System.out.println("2. Customer");
-			System.out.println("3. Exit");
+        for (Product product : products) {
+            System.out.println(product);
+        }
+    }
 
-			System.out.print("Enter your choice: ");
-			int choice = scanner.nextInt();
+    private static void showAdminProductSearchMenu(
+            Scanner scanner,
+            ProductService productService) {
 
-			switch (choice) {
+        while (true) {
 
-			case 1:
-			    showAdminMenu(
-			            scanner,
-			            productService,
-			            customerService,
-			            orderService
-			    );
-			    break;
+            System.out.println("\n========== SEARCH PRODUCT ==========");
+            System.out.println("1. Search by ID");
+            System.out.println("2. Search by Name");
+            System.out.println("3. Search by Category");
+            System.out.println("4. Back");
+            System.out.println("===================================");
 
-			case 2:
-			    showCustomerMenu(
-			        scanner,
-			        productService,
-			        customerService,
-			        cartService,
-			        orderService
-			    );
-			    break;
+            System.out.print("Enter your choice: ");
+            int searchChoice = scanner.nextInt();
+            scanner.nextLine();
 
-			case 3:
-				System.out.println("Thank you for using E-Commerce System.");
-				scanner.close();
-				return;
+            switch (searchChoice) {
 
-			default:
-				System.out.println("Invalid choice.");
-			}
-		}
-	}
+                case 1:
+                    searchProductById(scanner, productService);
+                    break;
 
-	// Admin menu
-	private static void showAdminMenu(Scanner scanner, ProductService productService, CustomerService customerService,
-			OrderService orderService) {
+                case 2:
+                    searchProductByName(scanner, productService);
+                    break;
 
-		while (true) {
+                case 3:
+                    searchProductByCategory(scanner, productService);
+                    break;
 
-			System.out.println("\n===== ADMIN MENU =====");
-			System.out.println("1. Add Product");
-			System.out.println("2. View Products");
-			System.out.println("3. Search Product");
-			System.out.println("4. Update Product");
-			System.out.println("5. Delete Product");
-			System.out.println("6. View Customers");
-			System.out.println("7. View All Orders");
-			System.out.println("8. Exit");
+                case 4:
+                    return;
 
-			System.out.print("Enter your choice: ");
-			int choice = scanner.nextInt();
+                default:
+                    System.out.println("\nInvalid choice. Please try again.");
+            }
+        }
+    }
 
-			switch (choice) {
+    private static void searchProductById(
+            Scanner scanner,
+            ProductService productService) {
 
-			case 1:
+        System.out.print("Enter Product ID: ");
+        int productId = scanner.nextInt();
+        scanner.nextLine();
 
-			    System.out.print("Enter Product ID: ");
-			    int productId = scanner.nextInt();
-			    scanner.nextLine();
+        try {
+            Product product = productService.getProductById(productId);
+            System.out.println(product);
 
-			    System.out.print("Enter Product Name: ");
-			    String productName = scanner.nextLine();
+        } catch (ProductNotFoundException e) {
+            System.out.println("\n" + e.getMessage());
+        }
+    }
 
-			    System.out.print("Enter Category: ");
-			    String category = scanner.nextLine();
+    private static void searchProductByName(
+            Scanner scanner,
+            ProductService productService) {
 
-			    System.out.print("Enter Price: ");
-			    double price = scanner.nextDouble();
+        System.out.print("Enter Product Name: ");
+        String productName = scanner.nextLine();
 
-			    System.out.print("Enter Quantity: ");
-			    int quantity = scanner.nextInt();
-			    scanner.nextLine();
+        List<Product> products = productService.searchByName(productName);
 
-			    System.out.print("Enter Brand: ");
-			    String brand = scanner.nextLine();
+        displayProductsOrMessage(products);
+    }
 
-			    Product product = new Product(
-			            productId,
-			            productName,
-			            category,
-			            price,
-			            quantity,
-			            brand
-			    );
+    private static void searchProductByCategory(
+            Scanner scanner,
+            ProductService productService) {
 
-			    productService.addProduct(product);
+        System.out.print("Enter Category: ");
+        String category = scanner.nextLine();
 
-			    System.out.println("Product added successfully.");
+        List<Product> products = productService.searchByCategory(category);
 
-			    break;
+        displayProductsOrMessage(products);
+    }
 
-			case 2:
+    private static void showUpdateProductMenu(
+            Scanner scanner,
+            ProductService productService) {
 
-			    List<Product> products = productService.getAllProducts();
+        while (true) {
 
-			    if (products.isEmpty()) {
-			        System.out.println("No products available.");
-			    } else {
-			        System.out.println("\n===== ALL PRODUCTS =====");
+            System.out.println("\n========== UPDATE PRODUCT ==========");
+            System.out.println("1. Update Price");
+            System.out.println("2. Update Quantity");
+            System.out.println("3. Back");
+            System.out.println("====================================");
 
-			        for (Product p : products) {
-			            System.out.println(p);
-			        }
-			    }
+            System.out.print("Enter your choice: ");
+            int updateChoice = scanner.nextInt();
+            scanner.nextLine();
 
-			    break;
+            switch (updateChoice) {
 
-			case 3:
+                case 1:
+                    updateProductPrice(scanner, productService);
+                    break;
 
-			    while (true) {
+                case 2:
+                    updateProductQuantity(scanner, productService);
+                    break;
 
-			        System.out.println("\n===== SEARCH PRODUCT =====");
-			        System.out.println("1. Search by ID");
-			        System.out.println("2. Search by Name");
-			        System.out.println("3. Search by Category");
-			        System.out.println("4. Back");
+                case 3:
+                    return;
 
-			        System.out.print("Enter your choice: ");
-			        int searchChoice = scanner.nextInt();
-			        scanner.nextLine();
+                default:
+                    System.out.println("\nInvalid choice. Please try again.");
+            }
+        }
+    }
 
-			        switch (searchChoice) {
+    private static void updateProductPrice(
+            Scanner scanner,
+            ProductService productService) {
 
-			            case 1:
+        System.out.print("Enter Product ID: ");
+        int productId = scanner.nextInt();
 
-			                System.out.print("Enter Product ID: ");
-			                int searchId = scanner.nextInt();
-			                scanner.nextLine();
+        System.out.print("Enter New Price: ");
+        double newPrice = scanner.nextDouble();
+        scanner.nextLine();
 
-			                try {
-			                    Product p =
-			                            productService.getProductById(searchId);
+        try {
+            productService.updatePrice(productId, newPrice);
+            System.out.println("\nProduct price updated successfully.");
 
-			                    System.out.println(p);
+        } catch (ProductNotFoundException e) {
+            System.out.println("\n" + e.getMessage());
+        }
+    }
 
-			                } catch (ProductNotFoundException e) {
-			                    System.out.println(e.getMessage());
-			                }
+    private static void updateProductQuantity(
+            Scanner scanner,
+            ProductService productService) {
 
-			                break;
+        System.out.print("Enter Product ID: ");
+        int productId = scanner.nextInt();
 
-			            case 2:
+        System.out.print("Enter New Quantity: ");
+        int newQuantity = scanner.nextInt();
+        scanner.nextLine();
 
-			                System.out.print("Enter Product Name: ");
-			                String searchName = scanner.nextLine();
+        try {
+            productService.updateQuantity(productId, newQuantity);
+            System.out.println("\nProduct quantity updated successfully.");
 
-			                List<Product> nameResults =
-			                        productService.searchByName(searchName);
+        } catch (ProductNotFoundException |
+                 InvalidQuantityException e) {
 
-			                if (nameResults.isEmpty()) {
-			                    System.out.println("No products found.");
-			                } else {
-			                    nameResults.forEach(System.out::println);
-			                }
+            System.out.println("\n" + e.getMessage());
+        }
+    }
 
-			                break;
+    private static void deleteProduct(
+            Scanner scanner,
+            ProductService productService) {
 
-			            case 3:
+        System.out.print("\nEnter Product ID to delete: ");
+        int productId = scanner.nextInt();
+        scanner.nextLine();
 
-			                System.out.print("Enter Category: ");
-			                String searchCategory = scanner.nextLine();
+        try {
+            productService.deleteProduct(productId);
+            System.out.println("\nProduct deleted successfully.");
 
-			                List<Product> categoryResults =
-			                        productService.searchByCategory(searchCategory);
+        } catch (ProductNotFoundException e) {
+            System.out.println("\n" + e.getMessage());
+        }
+    }
 
-			                if (categoryResults.isEmpty()) {
-			                    System.out.println("No products found.");
-			                } else {
-			                    categoryResults.forEach(System.out::println);
-			                }
+    private static void viewAllCustomers(
+            CustomerService customerService) {
 
-			                break;
+        List<Customer> customers = customerService.getAllCustomers();
 
-			            case 4:
-			                break;
+        if (customers.isEmpty()) {
+            System.out.println("\nNo customers registered.");
+            return;
+        }
 
-			            default:
-			                System.out.println("Invalid choice.");
-			        }
+        System.out.println("\n========== ALL CUSTOMERS ==========");
 
-			        if (searchChoice == 4) {
-			            break;
-			        }
-			    }
+        for (Customer customer : customers) {
+            System.out.println(customer);
+        }
+    }
 
-			    break;
+    private static void showCustomerManagementMenu(
+            Scanner scanner,
+            CustomerService customerService) {
 
-			case 4:
+        while (true) {
 
-			    while (true) {
+            System.out.println("\n========== CUSTOMER MANAGEMENT ==========");
+            System.out.println("1. View Customer Details");
+            System.out.println("2. Search Customer by ID");
+            System.out.println("3. Update Customer Address");
+            System.out.println("4. Back");
+            System.out.println("=========================================");
 
-			        System.out.println("\n===== UPDATE PRODUCT =====");
-			        System.out.println("1. Update Price");
-			        System.out.println("2. Update Quantity");
-			        System.out.println("3. Back");
+            System.out.print("Enter your choice: ");
+            int choice = scanner.nextInt();
+            scanner.nextLine();
 
-			        System.out.print("Enter your choice: ");
-			        int updateChoice = scanner.nextInt();
-			        scanner.nextLine();
+            switch (choice) {
 
-			        switch (updateChoice) {
+                case 1:
+                    viewCustomerDetails(scanner, customerService);
+                    break;
 
-			            case 1:
+                case 2:
+                    searchCustomerById(scanner, customerService);
+                    break;
 
-			                System.out.print("Enter Product ID: ");
-			                int priceProductId = scanner.nextInt();
+                case 3:
+                    updateCustomerAddress(scanner, customerService);
+                    break;
 
-			                System.out.print("Enter New Price: ");
-			                double newPrice = scanner.nextDouble();
-			                scanner.nextLine();
+                case 4:
+                    return;
 
-			                try {
-			                    productService.updatePrice(
-			                            priceProductId,
-			                            newPrice
-			                    );
+                default:
+                    System.out.println("\nInvalid choice. Please try again.");
+            }
+        }
+    }
 
-			                    System.out.println(
-			                            "Product price updated successfully."
-			                    );
+    private static void viewCustomerDetails(
+            Scanner scanner,
+            CustomerService customerService) {
 
-			                } catch (ProductNotFoundException e) {
-			                    System.out.println(e.getMessage());
-			                }
+        System.out.print("\nEnter Customer ID: ");
+        int customerId = scanner.nextInt();
+        scanner.nextLine();
 
-			                break;
+        try {
+            Customer customer =
+                    customerService.getCustomerById(customerId);
 
-			            case 2:
+            System.out.println(customer);
 
-			                System.out.print("Enter Product ID: ");
-			                int quantityProductId = scanner.nextInt();
+        } catch (CustomerNotFoundException e) {
+            System.out.println("\n" + e.getMessage());
+        }
+    }
 
-			                System.out.print("Enter New Quantity: ");
-			                int newQuantity = scanner.nextInt();
-			                scanner.nextLine();
+    private static void searchCustomerById(
+            Scanner scanner,
+            CustomerService customerService) {
 
-			                try {
-			                    productService.updateQuantity(
-			                            quantityProductId,
-			                            newQuantity
-			                    );
+        System.out.print("\nEnter Customer ID: ");
+        int customerId = scanner.nextInt();
+        scanner.nextLine();
 
-			                    System.out.println(
-			                            "Product quantity updated successfully."
-			                    );
+        try {
+            Customer customer =
+                    customerService.getCustomerById(customerId);
 
-			                } catch (ProductNotFoundException
-			                        | InvalidQuantityException e) {
+            System.out.println("\nCustomer found successfully.");
+            System.out.println(customer);
 
-			                    System.out.println(e.getMessage());
-			                }
+        } catch (CustomerNotFoundException e) {
+            System.out.println("\n" + e.getMessage());
+        }
+    }
 
-			                break;
+    private static void updateCustomerAddress(
+            Scanner scanner,
+            CustomerService customerService) {
 
-			            case 3:
-			                break;
+        System.out.print("\nEnter Customer ID: ");
+        int customerId = scanner.nextInt();
+        scanner.nextLine();
 
-			            default:
-			                System.out.println("Invalid choice.");
-			        }
+        try {
+            Customer customer =
+                    customerService.getCustomerById(customerId);
 
-			        if (updateChoice == 3) {
-			            break;
-			        }
-			    }
+            System.out.println("\nCurrent Address : " + customer.getAddress());
+            System.out.print("Enter New Address: ");
+            String newAddress = scanner.nextLine();
 
-			    break;
+            customerService.updateAddress(
+                    customerId,
+                    newAddress
+            );
 
-			case 5:
+            System.out.println("\nCustomer address updated successfully.");
 
-			    System.out.print("Enter Product ID to delete: ");
-			    int deleteProductId = scanner.nextInt();
-			    scanner.nextLine();
+        } catch (CustomerNotFoundException e) {
+            System.out.println("\n" + e.getMessage());
+        }
+    }
 
-			    try {
-			        productService.deleteProduct(deleteProductId);
+    private static void viewAllOrders(
+            OrderService orderService) {
 
-			        System.out.println(
-			                "Product deleted successfully."
-			        );
+        List<Order> orders = orderService.getAllOrders();
 
-			    } catch (ProductNotFoundException e) {
-			        System.out.println(e.getMessage());
-			    }
+        if (orders.isEmpty()) {
+            System.out.println("\nNo orders available.");
+            return;
+        }
 
-			    break;
+        System.out.println("\n========== ALL ORDERS ==========");
 
-			case 6:
+        for (Order order : orders) {
+            System.out.println(order);
+        }
+    }
 
-			    List<Customer> customers =
-			            customerService.getAllCustomers();
+    private static void updateOrderStatus(
+            Scanner scanner,
+            OrderService orderService) {
 
-			    if (customers.isEmpty()) {
-			        System.out.println("No customers registered.");
-			    } else {
-			        System.out.println("\n===== ALL CUSTOMERS =====");
+        System.out.println("\n========== UPDATE ORDER STATUS ==========");
 
-			        for (Customer customer : customers) {
-			            System.out.println(customer);
-			        }
-			    }
+        System.out.print("Enter Order ID: ");
+        int orderId = scanner.nextInt();
 
-			    break;
+        try {
+            Order order = orderService.getOrderById(orderId);
 
-			case 7:
+            System.out.println("\nCurrent Status : " + order.getOrderStatus());
+            System.out.println("----------------------------------------");
 
-			    List<Order> orders = orderService.getAllOrders();
+            switch (order.getOrderStatus()) {
 
-			    if (orders.isEmpty()) {
-			        System.out.println("No orders available.");
-			    } else {
-			        System.out.println("\n===== ALL ORDERS =====");
+                case PLACED:
+                    System.out.println("1. CONFIRMED");
+                    System.out.println("2. CANCELLED");
+                    break;
 
-			        for (Order order : orders) {
-			            System.out.println(order);
-			        }
-			    }
+                case CONFIRMED:
+                    System.out.println("1. SHIPPED");
+                    System.out.println("2. CANCELLED");
+                    break;
 
-			    break;
+                case SHIPPED:
+                    System.out.println("1. DELIVERED");
+                    break;
 
-			case 8:
-				return;
+                case DELIVERED:
+                    System.out.println("Order is already DELIVERED.");
+                    return;
 
-			default:
-				System.out.println("Invalid choice.");
-			}
-		}
-	}
-	
-	// Customer menu
-	private static void showCustomerMenu(
-	        Scanner scanner,
-	        ProductService productService,
-	        CustomerService customerService,
-	        CartService cartService,
-	        OrderService orderService) {
+                case CANCELLED:
+                    System.out.println("Order is already CANCELLED.");
+                    return;
+            }
 
-	    while (true) {
-
-	        System.out.println("\n===== CUSTOMER MENU =====");
-	        System.out.println("1. Register");
-	        System.out.println("2. Login");
-	        System.out.println("3. View Products");
-	        System.out.println("4. Search Product");
-	        System.out.println("5. Add Product to Cart");
-	        System.out.println("6. View Cart");
-	        System.out.println("7. Remove Product from Cart");
-	        System.out.println("8. Place Order");
-	        System.out.println("9. View My Orders");
-	        System.out.println("10. Cancel Order");
-	        System.out.println("11. Logout");
-
-	        System.out.print("Enter your choice: ");
-	        int choice = scanner.nextInt();
-
-	        switch (choice) {
-
-	            case 1:
-	                System.out.print("Enter Customer ID: ");
-	                int customerId = scanner.nextInt();
-	                scanner.nextLine();
-
-	                System.out.print("Enter Name: ");
-	                String name = scanner.nextLine();
-
-	                System.out.print("Enter Email: ");
-	                String email = scanner.nextLine();
-
-	                System.out.print("Enter Mobile: ");
-	                String mobile = scanner.nextLine();
-
-	                System.out.print("Enter Address: ");
-	                String address = scanner.nextLine();
-
-	                Customer customer = new Customer(
-	                    customerId,
-	                    name,
-	                    email,
-	                    mobile,
-	                    address
-	                );
-
-	                customerService.registerCustomer(customer);
-
-	                System.out.println("Customer registered successfully.");
-	                break;
-
-	            case 2:
-	                System.out.print("Enter Customer ID: ");
-	                int loginCustomerId = scanner.nextInt();
-
-	                try {
-	                    Customer loggedInCustomer =
-	                        customerService.getCustomerById(loginCustomerId);
-
-	                    System.out.println(
-	                        "Login successful. Welcome, "
-	                        + loggedInCustomer.getName() + "!"
-	                    );
-
-	                } catch (CustomerNotFoundException e) {
-	                    System.out.println(e.getMessage());
-	                }
-	                break;
-
-	            case 3:
-	                List<Product> products = productService.getAllProducts();
-
-	                if (products.isEmpty()) {
-	                    System.out.println("No products available.");
-	                } else {
-	                    System.out.println("\n===== AVAILABLE PRODUCTS =====");
-
-	                    for (Product product : products) {
-	                        System.out.println(product);
-	                    }
-	                }
-	                break;
-
-	            case 4:
-	                while (true) {
-
-	                    System.out.println("\n===== SEARCH PRODUCT =====");
-	                    System.out.println("1. Search by Name");
-	                    System.out.println("2. Search by Category");
-	                    System.out.println("3. Search by Brand");
-	                    System.out.println("4. Search by Price Range");
-	                    System.out.println("5. Back");
-
-	                    System.out.print("Enter your choice: ");
-	                    int searchChoice = scanner.nextInt();
-	                    scanner.nextLine();
-
-	                    switch (searchChoice) {
-
-	                        case 1:
-	                            System.out.print("Enter Product Name: ");
-	                            String searchName = scanner.nextLine();
-
-	                            List<Product> nameResults =
-	                                productService.searchByName(searchName);
-
-	                            if (nameResults.isEmpty()) {
-	                                System.out.println("No products found.");
-	                            } else {
-	                                nameResults.forEach(System.out::println);
-	                            }
-	                            break;
-
-	                        case 2:
-	                            System.out.print("Enter Category: ");
-	                            String searchCategory = scanner.nextLine();
-
-	                            List<Product> categoryResults =
-	                                productService.searchByCategory(searchCategory);
-
-	                            if (categoryResults.isEmpty()) {
-	                                System.out.println("No products found.");
-	                            } else {
-	                                categoryResults.forEach(System.out::println);
-	                            }
-	                            break;
-
-	                        case 3:
-	                            System.out.print("Enter Brand: ");
-	                            String searchBrand = scanner.nextLine();
-
-	                            List<Product> brandResults =
-	                                productService.searchByBrand(searchBrand);
-
-	                            if (brandResults.isEmpty()) {
-	                                System.out.println("No products found.");
-	                            } else {
-	                                brandResults.forEach(System.out::println);
-	                            }
-	                            break;
-
-	                        case 4:
-	                            System.out.print("Enter Minimum Price: ");
-	                            double minPrice = scanner.nextDouble();
-
-	                            System.out.print("Enter Maximum Price: ");
-	                            double maxPrice = scanner.nextDouble();
-
-	                            List<Product> priceResults =
-	                                productService.searchByPriceRange(minPrice, maxPrice);
-
-	                            if (priceResults.isEmpty()) {
-	                                System.out.println("No products found.");
-	                            } else {
-	                                priceResults.forEach(System.out::println);
-	                            }
-	                            break;
-
-	                        case 5:
-	                            break;
-
-	                        default:
-	                            System.out.println("Invalid choice.");
-	                    }
-
-	                    if (searchChoice == 5) {
-	                        break;
-	                    }
-	                }
-	                break;
-
-	            case 5:
-	                System.out.print("Enter Product ID: ");
-	                int productId = scanner.nextInt();
-
-	                System.out.print("Enter Quantity: ");
-	                int quantity = scanner.nextInt();
-
-	                System.out.print("Enter Customer ID: ");
-	                int cartCustomerId = scanner.nextInt();
-
-	                try {
-	                    customerService.getCustomerById(cartCustomerId);
-
-	                    cartService.addToCart(
-	                        cartCustomerId,
-	                        productId,
-	                        quantity
-	                    );
-
-	                    System.out.println("Product added to cart successfully.");
-
-	                } catch (CustomerNotFoundException |
-	                         ProductNotFoundException |
-	                         InvalidQuantityException |
-	                         InsufficientStockException e) {
-
-	                    System.out.println(e.getMessage());
-	                }
-	                break;
-
-	            case 6:
-	                System.out.print("Enter Customer ID: ");
-	                int viewCartCustomerId = scanner.nextInt();
-
-	                try {
-	                    customerService.getCustomerById(viewCartCustomerId);
-
-	                    List<CartItem> cartItems =
-	                        cartService.viewCart(viewCartCustomerId);
-
-	                    if (cartItems.isEmpty()) {
-	                        System.out.println("Cart is empty.");
-	                    } else {
-	                        System.out.println("\n===== YOUR CART =====");
-
-	                        for (CartItem item : cartItems) {
-	                            System.out.println(item);
-	                        }
-
-	                        double total =
-	                            cartService.calculateCartTotal(viewCartCustomerId);
-
-	                        System.out.println("----------------------------");
-	                        System.out.println("Cart Total: " + total);
-	                    }
-
-	                } catch (CustomerNotFoundException e) {
-	                    System.out.println(e.getMessage());
-	                }
-	                break;
-
-	            case 7:
-	                System.out.print("Enter Customer ID: ");
-	                int removeCustomerId = scanner.nextInt();
-
-	                System.out.print("Enter Product ID: ");
-	                int removeProductId = scanner.nextInt();
-
-	                try {
-	                    customerService.getCustomerById(removeCustomerId);
-
-	                    cartService.removeFromCart(
-	                        removeCustomerId,
-	                        removeProductId
-	                    );
-
-	                    System.out.println("Product removed from cart successfully.");
-
-	                } catch (CustomerNotFoundException e) {
-	                    System.out.println(e.getMessage());
-	                }
-	                break;
-
-	            case 8:
-	                System.out.print("Enter Customer ID: ");
-	                int orderCustomerId = scanner.nextInt();
-
-	                try {
-	                    customerService.getCustomerById(orderCustomerId);
-
-	                    Order order = orderService.placeOrder(orderCustomerId);
-
-	                    System.out.println("\n===== ORDER PLACED =====");
-	                    System.out.println("Order ID: " + order.getOrderId());
-	                    System.out.println("Customer ID: " + order.getCustomerId());
-	                    System.out.println("Total Amount: " + order.getTotalAmount());
-	                    System.out.println("Order Status: " + order.getOrderStatus());
-	                    System.out.println("Order Date: " + order.getOrderDate());
-
-	                } catch (CustomerNotFoundException |
-	                         InvalidOrderException |
-	                         ProductNotFoundException |
-	                         InsufficientStockException e) {
-
-	                    System.out.println(e.getMessage());
-	                }
-	                break;
-
-	            case 9:
-	                System.out.print("Enter Customer ID: ");
-	                int myOrdersCustomerId = scanner.nextInt();
-
-	                try {
-	                    customerService.getCustomerById(myOrdersCustomerId);
-
-	                    List<Order> myOrders =
-	                        orderService.getOrdersByCustomer(myOrdersCustomerId);
-
-	                    if (myOrders.isEmpty()) {
-	                        System.out.println("No orders found.");
-	                    } else {
-	                        System.out.println("\n===== MY ORDERS =====");
-
-	                        for (Order order : myOrders) {
-	                            System.out.println("Order ID: " + order.getOrderId());
-	                            System.out.println("Order Date: " + order.getOrderDate());
-	                            System.out.println("Total Amount: " + order.getTotalAmount());
-	                            System.out.println("Order Status: " + order.getOrderStatus());
-	                            System.out.println("----------------------------");
-	                        }
-	                    }
-
-	                } catch (CustomerNotFoundException e) {
-	                    System.out.println(e.getMessage());
-	                }
-	                break;
-
-	            case 10:
-	                System.out.print("Enter Customer ID: ");
-	                int cancelCustomerId = scanner.nextInt();
-
-	                System.out.print("Enter Order ID: ");
-	                int cancelOrderId = scanner.nextInt();
-
-	                try {
-	                    customerService.getCustomerById(cancelCustomerId);
-
-	                    Order order = orderService.getOrderById(cancelOrderId);
-
-	                    if (order.getCustomerId() != cancelCustomerId) {
-	                        System.out.println(
-	                            "You cannot cancel another customer's order."
-	                        );
-	                        break;
-	                    }
-
-	                    orderService.cancelOrder(cancelOrderId);
-
-	                    System.out.println(
-	                        "Order " + cancelOrderId + " cancelled successfully."
-	                    );
-
-	                } catch (CustomerNotFoundException |
-	                         InvalidOrderException e) {
-
-	                    System.out.println(e.getMessage());
-	                }
-	                break;
-
-	            case 11:
-	                System.out.println("Logged out.");
-	                return;
-
-	            default:
-	                System.out.println("Invalid choice.");
-	        }
-	    }
-	}
+            System.out.print("\nEnter new status: ");
+            int statusChoice = scanner.nextInt();
+
+            OrderStatus newStatus;
+
+            switch (order.getOrderStatus()) {
+
+                case PLACED:
+                    newStatus = switch (statusChoice) {
+                        case 1 -> OrderStatus.CONFIRMED;
+                        case 2 -> OrderStatus.CANCELLED;
+                        default -> null;
+                    };
+                    break;
+
+                case CONFIRMED:
+                    newStatus = switch (statusChoice) {
+                        case 1 -> OrderStatus.SHIPPED;
+                        case 2 -> OrderStatus.CANCELLED;
+                        default -> null;
+                    };
+                    break;
+
+                case SHIPPED:
+                    newStatus = statusChoice == 1
+                            ? OrderStatus.DELIVERED
+                            : null;
+                    break;
+
+                default:
+                    newStatus = null;
+            }
+
+            if (newStatus == null) {
+                System.out.println("\nInvalid status choice.");
+                return;
+            }
+
+            orderService.updateOrderStatus(orderId, newStatus);
+
+            System.out.println("\nOrder status updated successfully.");
+            System.out.println("Order ID     : " + orderId);
+            System.out.println("Order Status : " + newStatus);
+
+        } catch (InvalidOrderException e) {
+            System.out.println("\n" + e.getMessage());
+        }
+    }
+
+    // ============================================================
+    // CUSTOMER MENU
+    // ============================================================
+
+    private static void showCustomerMenu(
+            Scanner scanner,
+            ProductService productService,
+            CustomerService customerService,
+            CartService cartService,
+            OrderService orderService) {
+
+        Integer loggedInCustomerId = null;
+
+        while (true) {
+
+            System.out.println("\n========================================");
+            System.out.println("             CUSTOMER MENU");
+            System.out.println("========================================");
+
+            if (loggedInCustomerId == null) {
+
+                System.out.println("Status: Not Logged In");
+                System.out.println("----------------------------------------");
+                System.out.println("1. Register");
+                System.out.println("2. Login");
+                System.out.println("3. View Products");
+                System.out.println("4. Search Product");
+                System.out.println("5. Add Product to Cart");
+                System.out.println("6. View Cart");
+                System.out.println("7. Increase Product Quantity");
+                System.out.println("8. Decrease Product Quantity");
+                System.out.println("9. Remove Product from Cart");
+                System.out.println("10. Clear Cart");
+                System.out.println("11. Place Order");
+                System.out.println("12. Exit");
+                System.out.println("========================================");
+
+                System.out.print("Enter your choice: ");
+                int choice = scanner.nextInt();
+
+                switch (choice) {
+
+                    case 1:
+                        registerCustomer(scanner, customerService);
+                        break;
+
+                    case 2:
+                        loggedInCustomerId =
+                                loginCustomer(
+                                        scanner,
+                                        customerService,
+                                        cartService,
+                                        loggedInCustomerId
+                                );
+                        break;
+
+                    case 3:
+                        viewAllProducts(productService);
+                        break;
+
+                    case 4:
+                        showCustomerProductSearchMenu(
+                                scanner,
+                                productService
+                        );
+                        break;
+
+                    case 5:
+                        addProductToCart(
+                                scanner,
+                                GUEST_CART_ID,
+                                cartService
+                        );
+                        break;
+
+                    case 6:
+                        viewCart(
+                                GUEST_CART_ID,
+                                cartService
+                        );
+                        break;
+
+                    case 7:
+                        increaseCartQuantity(
+                                scanner,
+                                GUEST_CART_ID,
+                                cartService
+                        );
+                        break;
+
+                    case 8:
+                        decreaseCartQuantity(
+                                scanner,
+                                GUEST_CART_ID,
+                                cartService
+                        );
+                        break;
+
+                    case 9:
+                        removeProductFromCart(
+                                scanner,
+                                GUEST_CART_ID,
+                                cartService
+                        );
+                        break;
+
+                    case 10:
+                        clearCart(
+                                GUEST_CART_ID,
+                                cartService
+                        );
+                        break;
+
+                    case 11:
+                        showLoginRequiredMessage();
+                        break;
+
+                    case 12:
+                        return;
+
+                    default:
+                        System.out.println(
+                                "\nInvalid choice. Please try again."
+                        );
+                }
+
+            } else {
+
+                Customer customer =
+                        customerService.getCustomerById(loggedInCustomerId);
+
+                System.out.println(
+                        "Logged In: " + customer.getName()
+                                + " (ID: " + loggedInCustomerId + ")"
+                );
+
+                System.out.println("----------------------------------------");
+                System.out.println("1. View Products");
+                System.out.println("2. Search Product");
+                System.out.println("3. Add Product to Cart");
+                System.out.println("4. View Cart");
+                System.out.println("5. Increase Product Quantity");
+                System.out.println("6. Decrease Product Quantity");
+                System.out.println("7. Remove Product from Cart");
+                System.out.println("8. Clear Cart");
+                System.out.println("9. Place Order");
+                System.out.println("10. View My Orders");
+                System.out.println("11. Cancel Order");
+                System.out.println("12. Logout");
+                System.out.println("========================================");
+
+                System.out.print("Enter your choice: ");
+                int choice = scanner.nextInt();
+
+                switch (choice) {
+
+                    case 1:
+                        viewAllProducts(productService);
+                        break;
+
+                    case 2:
+                        showCustomerProductSearchMenu(
+                                scanner,
+                                productService
+                        );
+                        break;
+
+                    case 3:
+                        addProductToCart(
+                                scanner,
+                                loggedInCustomerId,
+                                cartService
+                        );
+                        break;
+
+                    case 4:
+                        viewCart(loggedInCustomerId, cartService);
+                        break;
+
+                    case 5:
+                        increaseCartQuantity(
+                                scanner,
+                                loggedInCustomerId,
+                                cartService
+                        );
+                        break;
+
+                    case 6:
+                        decreaseCartQuantity(
+                                scanner,
+                                loggedInCustomerId,
+                                cartService
+                        );
+                        break;
+
+                    case 7:
+                        removeProductFromCart(
+                                scanner,
+                                loggedInCustomerId,
+                                cartService
+                        );
+                        break;
+
+                    case 8:
+                        clearCart(loggedInCustomerId, cartService);
+                        break;
+
+                    case 9:
+                        placeOrder(
+                                loggedInCustomerId,
+                                customerService,
+                                orderService
+                        );
+                        break;
+
+                    case 10:
+                        viewMyOrders(
+                                loggedInCustomerId,
+                                customerService,
+                                orderService
+                        );
+                        break;
+
+                    case 11:
+                        cancelOrder(
+                                scanner,
+                                loggedInCustomerId,
+                                customerService,
+                                orderService
+                        );
+                        break;
+
+                    case 12:
+                        System.out.println("\nLogged out successfully.");
+                        loggedInCustomerId = null;
+                        break;
+
+                    default:
+                        System.out.println(
+                                "\nInvalid choice. Please try again."
+                        );
+                }
+            }
+        }
+    }
+
+    private static void registerCustomer(
+            Scanner scanner,
+            CustomerService customerService) {
+
+        System.out.println("\n========== CUSTOMER REGISTRATION ==========");
+        scanner.nextLine();
+
+        System.out.print("Enter Name: ");
+        String name = scanner.nextLine();
+
+        System.out.print("Enter Email: ");
+        String email = scanner.nextLine();
+
+        System.out.print("Enter Mobile: ");
+        String mobile = scanner.nextLine();
+
+        System.out.print("Enter Address: ");
+        String address = scanner.nextLine();
+
+        Customer customer = new Customer(
+                0,
+                name,
+                email,
+                mobile,
+                address
+        );
+
+        Customer savedCustomer =
+                customerService.registerCustomer(customer);
+
+        System.out.println("\nCustomer registered successfully.");
+        System.out.println(
+                "Generated Customer ID : "
+                        + savedCustomer.getCustomerId()
+        );
+    }
+
+    private static Integer loginCustomer(
+            Scanner scanner,
+            CustomerService customerService,
+            CartService cartService,
+            Integer currentCustomerId) {
+
+        System.out.print("\nEnter Customer ID: ");
+        int customerId = scanner.nextInt();
+
+        try {
+            Customer customer =
+                    customerService.getCustomerById(customerId);
+
+            // Move guest cart to the logged-in customer's cart.
+            cartService.mergeCart(
+                    GUEST_CART_ID,
+                    customer.getCustomerId()
+            );
+
+            System.out.println(
+                    "\nLogin successful. Welcome, "
+                            + customer.getName() + "!"
+            );
+
+            return customer.getCustomerId();
+
+        } catch (CustomerNotFoundException e) {
+            System.out.println("\n" + e.getMessage());
+            return currentCustomerId;
+        }
+    }
+
+    private static void showCustomerProductSearchMenu(
+            Scanner scanner,
+            ProductService productService) {
+
+        while (true) {
+
+            System.out.println("\n========== SEARCH PRODUCT ==========");
+            System.out.println("1. Search by Name");
+            System.out.println("2. Search by Category");
+            System.out.println("3. Search by Brand");
+            System.out.println("4. Search by Price Range");
+            System.out.println("5. Back");
+            System.out.println("====================================");
+
+            System.out.print("Enter your choice: ");
+            int searchChoice = scanner.nextInt();
+            scanner.nextLine();
+
+            switch (searchChoice) {
+
+                case 1:
+                    searchProductByName(scanner, productService);
+                    break;
+
+                case 2:
+                    searchProductByCategory(scanner, productService);
+                    break;
+
+                case 3:
+                    searchProductByBrand(scanner, productService);
+                    break;
+
+                case 4:
+                    searchProductByPriceRange(scanner, productService);
+                    break;
+
+                case 5:
+                    return;
+
+                default:
+                    System.out.println("\nInvalid choice. Please try again.");
+            }
+        }
+    }
+
+    private static void searchProductByBrand(
+            Scanner scanner,
+            ProductService productService) {
+
+        System.out.print("Enter Brand: ");
+        String brand = scanner.nextLine();
+
+        List<Product> products =
+                productService.searchByBrand(brand);
+
+        displayProductsOrMessage(products);
+    }
+
+    private static void searchProductByPriceRange(
+            Scanner scanner,
+            ProductService productService) {
+
+        System.out.print("Enter Minimum Price: ");
+        double minPrice = scanner.nextDouble();
+
+        System.out.print("Enter Maximum Price: ");
+        double maxPrice = scanner.nextDouble();
+        scanner.nextLine();
+
+        List<Product> products =
+                productService.searchByPriceRange(minPrice, maxPrice);
+
+        displayProductsOrMessage(products);
+    }
+
+    private static void displayProductsOrMessage(
+            List<Product> products) {
+
+        if (products.isEmpty()) {
+            System.out.println("\nNo products found.");
+            return;
+        }
+
+        for (Product product : products) {
+            System.out.println(product);
+        }
+    }
+
+    private static void addProductToCart(
+            Scanner scanner,
+            int cartOwnerId,
+            CartService cartService) {
+
+        System.out.print("\nEnter Product ID: ");
+        int productId = scanner.nextInt();
+
+        System.out.print("Enter Quantity: ");
+        int quantity = scanner.nextInt();
+
+        try {
+            cartService.addToCart(
+                    cartOwnerId,
+                    productId,
+                    quantity
+            );
+
+            System.out.println(
+                    "\nProduct added to cart successfully."
+            );
+
+        } catch (ProductNotFoundException |
+                 InvalidQuantityException |
+                 InsufficientStockException e) {
+
+            System.out.println("\n" + e.getMessage());
+        }
+    }
+
+    private static void viewCart(
+            int customerId,
+            CartService cartService) {
+
+        List<CartItem> cartItems =
+                cartService.viewCart(customerId);
+
+        if (cartItems.isEmpty()) {
+            System.out.println("\nCart is empty.");
+            return;
+        }
+
+        System.out.println("\n========== YOUR CART ==========");
+
+        for (CartItem item : cartItems) {
+            System.out.println(item);
+        }
+
+        double total =
+                cartService.calculateCartTotal(customerId);
+
+        System.out.println("--------------------------------");
+        System.out.printf("Cart Total : ₹%.2f%n", total);
+        System.out.println("================================");
+    }
+
+    private static void removeProductFromCart(
+            Scanner scanner,
+            int customerId,
+            CartService cartService) {
+
+        System.out.print("\nEnter Product ID: ");
+        int productId = scanner.nextInt();
+
+        cartService.removeFromCart(
+                customerId,
+                productId
+        );
+
+        System.out.println(
+                "\nProduct removed from cart successfully."
+        );
+    }
+
+    private static void increaseCartQuantity(
+            Scanner scanner,
+            int customerId,
+            CartService cartService) {
+
+        System.out.print("\nEnter Product ID: ");
+        int productId = scanner.nextInt();
+
+        try {
+            cartService.increaseQuantity(customerId, productId);
+            System.out.println("\nProduct quantity increased successfully.");
+
+        } catch (ProductNotFoundException |
+                 InsufficientStockException e) {
+
+            System.out.println("\n" + e.getMessage());
+        }
+    }
+
+    private static void decreaseCartQuantity(
+            Scanner scanner,
+            int customerId,
+            CartService cartService) {
+
+        System.out.print("\nEnter Product ID: ");
+        int productId = scanner.nextInt();
+
+        try {
+            cartService.decreaseQuantity(customerId, productId);
+            System.out.println("\nProduct quantity decreased successfully.");
+
+        } catch (ProductNotFoundException e) {
+            System.out.println("\n" + e.getMessage());
+        }
+    }
+
+    private static void clearCart(
+            int customerId,
+            CartService cartService) {
+
+        List<CartItem> cartItems = cartService.viewCart(customerId);
+
+        if (cartItems.isEmpty()) {
+            System.out.println("\nCart is already empty.");
+            return;
+        }
+
+        cartService.clearCart(customerId);
+        System.out.println("\nCart cleared successfully.");
+    }
+
+    private static void placeOrder(
+            int customerId,
+            CustomerService customerService,
+            OrderService orderService) {
+
+        try {
+            customerService.getCustomerById(customerId);
+
+            Order order =
+                    orderService.placeOrder(customerId);
+
+            System.out.println("\n========== ORDER PLACED ==========");
+            System.out.println("Order ID     : " + order.getOrderId());
+            System.out.println("Customer ID  : " + order.getCustomerId());
+            System.out.printf(
+                    "Total Amount : ₹%.2f%n",
+                    order.getTotalAmount()
+            );
+            System.out.println("Order Status : " + order.getOrderStatus());
+            System.out.println("Order Date   : " + order.getOrderDate());
+            System.out.println("==================================");
+
+        } catch (CustomerNotFoundException |
+                 InvalidOrderException |
+                 ProductNotFoundException |
+                 InsufficientStockException e) {
+
+            System.out.println("\n" + e.getMessage());
+        }
+    }
+
+    private static void viewMyOrders(
+            int customerId,
+            CustomerService customerService,
+            OrderService orderService) {
+
+        try {
+            customerService.getCustomerById(customerId);
+
+            List<Order> orders =
+                    orderService.getOrdersByCustomer(customerId);
+
+            if (orders.isEmpty()) {
+                System.out.println("\nNo orders found.");
+                return;
+            }
+
+            System.out.println("\n========== MY ORDERS ==========");
+
+            for (Order order : orders) {
+                System.out.println(
+                        "Order ID     : " + order.getOrderId()
+                );
+                System.out.println(
+                        "Order Date   : " + order.getOrderDate()
+                );
+                System.out.printf(
+                        "Total Amount : ₹%.2f%n",
+                        order.getTotalAmount()
+                );
+                System.out.println(
+                        "Order Status : " + order.getOrderStatus()
+                );
+                System.out.println("--------------------------------");
+            }
+
+        } catch (CustomerNotFoundException e) {
+            System.out.println("\n" + e.getMessage());
+        }
+    }
+
+    private static void cancelOrder(
+            Scanner scanner,
+            int customerId,
+            CustomerService customerService,
+            OrderService orderService) {
+
+        System.out.print("\nEnter Order ID: ");
+        int orderId = scanner.nextInt();
+
+        try {
+            customerService.getCustomerById(customerId);
+
+            Order order =
+                    orderService.getOrderById(orderId);
+
+            if (order.getCustomerId() != customerId) {
+                System.out.println(
+                        "\nYou cannot cancel another customer's order."
+                );
+                return;
+            }
+
+            orderService.cancelOrder(orderId);
+
+            System.out.println(
+                    "\nOrder " + orderId
+                            + " cancelled successfully."
+            );
+
+        } catch (CustomerNotFoundException |
+                 InvalidOrderException e) {
+
+            System.out.println("\n" + e.getMessage());
+        }
+    }
+
+    private static void showLoginRequiredMessage() {
+        System.out.println(
+                "\nPlease login first to perform this operation."
+        );
+    }
 }

@@ -8,18 +8,17 @@ import com.kodewala.ecommerce.repository.CustomerRepository;
 
 public class CustomerService {
 
-    private CustomerRepository customerRepository;
+    private final CustomerRepository customerRepository;
 
     public CustomerService(CustomerRepository customerRepository) {
         this.customerRepository = customerRepository;
     }
-    
-    // Register a new customer
-    public void registerCustomer(Customer customer) {
-        customerRepository.save(customer);
+
+    // Register a new customer. Customer ID is generated automatically.
+    public Customer registerCustomer(Customer customer) {
+        return customerRepository.save(customer);
     }
-    
-    // Get customer by ID
+
     public Customer getCustomerById(int customerId) {
 
         Customer customer = customerRepository.findById(customerId);
@@ -32,16 +31,14 @@ public class CustomerService {
 
         return customer;
     }
-    // Get all customers
+
     public List<Customer> getAllCustomers() {
         return customerRepository.findAll();
     }
-    
-    // Update customer address
+
     public void updateAddress(int customerId, String newAddress) {
 
         Customer customer = getCustomerById(customerId);
-
         customer.setAddress(newAddress);
     }
 }

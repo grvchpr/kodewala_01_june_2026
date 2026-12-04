@@ -169,9 +169,11 @@ public class CartService {
     // View cart items
     public List<CartItem> viewCart(int customerId) {
 
-        return carts.getOrDefault(
-                customerId,
-                new ArrayList<>()
+        return new ArrayList<>(
+                carts.getOrDefault(
+                        customerId,
+                        new ArrayList<>()
+                )
         );
     }
     
@@ -187,5 +189,26 @@ public class CartService {
     // Clear cart items
     public void clearCart(int customerId) {
         carts.remove(customerId);
+    }
+
+    // Merge guest cart into customer cart after login
+    public void mergeCart(int guestCartId, int customerId) {
+
+        List<CartItem> guestCart = carts.get(guestCartId);
+
+        if (guestCart == null || guestCart.isEmpty()) {
+            return;
+        }
+
+        for (CartItem item : guestCart) {
+
+            addToCart(
+                    customerId,
+                    item.getProductId(),
+                    item.getQuantity()
+            );
+        }
+
+        carts.remove(guestCartId);
     }
 }

@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Indian Weather | Live Weather</title>
+    <style>
+        :root {
+            color-scheme: light;
+            --ink: #172033;
+            --muted: #69758b;
+            --blue: #315eea;
+            --line: #e5eaf3;
+            --surface: #ffffff;
+            --bg: #f4f7fc;
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0; min-height: 100vh; color: var(--ink);
+            background:
+                radial-gradient(circle at 10% 0%, #e0eaff 0, transparent 34rem),
+                var(--bg);
+            font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        }
+        .shell { width: min(1000px, calc(100% - 32px)); margin: 0 auto; padding: 36px 0 48px; }
+        header { display: flex; align-items: center; gap: 14px; margin-bottom: 32px; }
+        .logo {
+            width: 52px; height: 52px; display: grid; place-items: center;
+            border-radius: 16px; color: white; font-size: 27px;
+            background: linear-gradient(145deg, #3979ff, #6848e8);
+            box-shadow: 0 10px 24px #315eea30;
+        }
+        h1 { margin: 0; font-size: clamp(24px, 4vw, 32px); letter-spacing: -0.8px; }
+        .subtitle { margin-top: 5px; color: var(--muted); font-size: 14px; }
+        .layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, .9fr); gap: 22px; }
+        .panel {
+            background: var(--surface); border: 1px solid var(--line);
+            border-radius: 22px; padding: 25px;
+            box-shadow: 0 14px 45px #24385b0a;
+        }
+        h2 { margin: 0 0 8px; font-size: 19px; }
+        .help { margin: 0 0 20px; color: var(--muted); font-size: 14px; line-height: 1.55; }
+        label { display: block; font-size: 13px; font-weight: 700; margin-bottom: 8px; }
+        .searchrow { display: flex; gap: 9px; }
+        input {
+            min-width: 0; flex: 1; padding: 13px 14px;
+            border: 1px solid #d9e0ec; border-radius: 12px;
+            font: inherit; outline: none; background: white;
+        }
+        input:focus { border-color: var(--blue); box-shadow: 0 0 0 3px #315eea16; }
+        button {
+            border: 0; border-radius: 12px; padding: 12px 17px;
+            font: inherit; font-weight: 700; cursor: pointer;
+            transition: transform .12s, opacity .12s;
+        }
+        button:active { transform: scale(.98); }
+        button:disabled { opacity: .55; cursor: wait; }
+        .primary { color: white; background: var(--blue); }
+        .secondary { color: #30415f; background: #edf1f8; }
+        .status { min-height: 22px; margin: 13px 0 5px; font-size: 13px; color: var(--muted); }
+        .status.error { color: #bd2738; }
+        .results { display: grid; gap: 8px; margin-top: 10px; }
+        .location {
+            width: 100%; display: flex; align-items: center; justify-content: space-between;
+            text-align: left; gap: 12px; padding: 13px; border: 1px solid var(--line);
+            color: var(--ink); background: #fff; border-radius: 13px;
+        }
+        .location:hover { border-color: #9bb4ff; background: #f8faff; }
+        .locname { font-weight: 700; }
+        .locdetail { display: block; margin-top: 4px; color: var(--muted); font-size: 12px; font-weight: 400; }
+        .arrow { color: var(--blue); font-size: 20px; }
+        .weather-empty { min-height: 290px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; color: var(--muted); }
+        .cloud { font-size: 56px; margin-bottom: 12px; }
+        .weather-card { display: none; }
+        .weather-top { display: flex; justify-content: space-between; align-items: start; gap: 12px; }
+        .badge { font-size: 11px; padding: 6px 9px; border-radius: 99px; color: #3156b9; background: #edf2ff; white-space: nowrap; }
+        .place { font-size: 14px; color: var(--muted); margin-top: 6px; }
+        .temperature { font-size: clamp(48px, 7vw, 66px); font-weight: 750; letter-spacing: -3px; margin: 24px 0 2px; }
+        .condition { color: var(--muted); font-size: 15px; }
+        .metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 25px; }
+        .metric { border-radius: 14px; padding: 14px; background: #f6f8fc; }
+        .metric-label { color: var(--muted); font-size: 12px; }
+        .metric-value { margin-top: 7px; font-size: 18px; font-weight: 700; }
+        .observed { border-top: 1px solid var(--line); margin-top: 20px; padding-top: 15px; color: var(--muted); font-size: 12px; line-height: 1.6; }
+        footer { text-align: center; color: var(--muted); font-size: 12px; margin-top: 24px; }
+        @media (max-width: 720px) {
+            .shell { padding-top: 24px; }
+            .layout { grid-template-columns: 1fr; }
+            .panel { padding: 20px; }
+            .weather-empty { min-height: 190px; }
+        }
+        @media (max-width: 420px) {
+            .searchrow { flex-direction: column; }
+            .searchrow button { width: 100%; }
+        }
+    </style>
+</head>
+<body>
+<div class="shell">
+    <header>
+        <div class="logo" aria-hidden="true">☀</div>
+        <div>
+            <h1>Indian Weather</h1>
+            <div class="subtitle">Current weather for cities, towns and villages across India</div>
+        </div>
+    </header>
+
+    <main class="layout">
+        <section class="panel">
+            <h2>Find a location</h2>
+            <p class="help">Search a place name. If several locations match, choose the correct state or district.</p>
+            <form id="searchForm">
+                <label for="query">City, town or village</label>
+                <div class="searchrow">
+                    <input id="query" name="query" placeholder="e.g. Indore or village name" minlength="2" maxlength="100" required>
+                    <button class="primary" id="searchButton" type="submit">Search</button>
+                </div>
+            </form>
+            <div id="status" class="status" role="status" aria-live="polite"></div>
+            <div id="results" class="results"></div>
+        </section>
+
+        <section class="panel">
+            <div id="weatherEmpty" class="weather-empty">
+                <div class="cloud" aria-hidden="true">🌤️</div>
+                <h2>Your weather report</h2>
+                <p class="help">Search for a location, then select a result to see current conditions.</p>
+            </div>
+            <div id="weatherCard" class="weather-card">
+                <div class="weather-top">
+                    <div>
+                        <h2 id="weatherName">Location</h2>
+                        <div class="place" id="weatherPlace"></div>
+                    </div>
+                    <span class="badge">CURRENT WEATHER</span>
+                </div>
+                <div class="temperature"><span id="temperature">--</span><span style="font-size:30px;letter-spacing:0">°C</span></div>
+                <div class="condition" id="condition">Weather condition</div>
+                <div class="metrics">
+                    <div class="metric">
+                        <div class="metric-label">Feels like</div>
+                        <div class="metric-value" id="feelsLike">--</div>
+                    </div>
+                    <div class="metric">
+                        <div class="metric-label">Humidity</div>
+                        <div class="metric-value" id="humidity">--</div>
+                    </div>
+                </div>
+                <div class="observed">
+                    <div><strong>Local observation time:</strong> <span id="observedAt">--</span></div>
+                    <div><strong>Timezone:</strong> <span id="timezone">--</span></div>
+                    <div>Weather data provided by Open-Meteo.</div>
+                </div>
+            </div>
+        </section>
+    </main>
+    <footer>Indian Weather · Built with Java and Spring Boot · Weather data: Open-Meteo</footer>
+</div>
+
+<script>
+    const form = document.getElementById('searchForm');
+    const queryInput = document.getElementById('query');
+    const searchButton = document.getElementById('searchButton');
+    const statusBox = document.getElementById('status');
+    const resultsBox = document.getElementById('results');
+    const weatherEmpty = document.getElementById('weatherEmpty');
+    const weatherCard = document.getElementById('weatherCard');
+
+    function setStatus(message, isError = false) {
+        statusBox.textContent = message;
+        statusBox.classList.toggle('error', isError);
+    }
+
+    async function readApiResponse(response) {
+        const body = await response.json().catch(() => ({}));
+        if (!response.ok) {
+            throw new Error(body.message || `Request failed (${response.status})`);
+        }
+        return body;
+    }
+
+    form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const query = queryInput.value.trim();
+
+        if (query.length < 2) {
+            setStatus('Enter at least 2 characters to search.', true);
+            return;
+        }
+
+        searchButton.disabled = true;
+        resultsBox.replaceChildren();
+        setStatus('Searching Indian locations…');
+
+        try {
+            const response = await fetch(`/api/locations?query=${encodeURIComponent(query)}`);
+            const locations = await readApiResponse(response);
+
+            if (!locations.length) {
+                setStatus('No matching location found. Try another spelling or include the state.', true);
+                return;
+            }
+
+            setStatus(`${locations.length} location${locations.length === 1 ? '' : 's'} found. Select one below.`);
+            locations.forEach((location) => {
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = 'location';
+
+                const details = document.createElement('span');
+                const name = document.createElement('span');
+                name.className = 'locname';
+                name.textContent = location.name;
+
+                const meta = document.createElement('span');
+                meta.className = 'locdetail';
+                meta.textContent = `${location.state || 'State unavailable'} · ${location.district || 'District unavailable'}`;
+
+                details.append(name, meta);
+
+                const arrow = document.createElement('span');
+                arrow.className = 'arrow';
+                arrow.textContent = '›';
+
+                button.append(details, arrow);
+                button.addEventListener('click', () => loadWeather(location, button));
+                resultsBox.append(button);
+            });
+        } catch (error) {
+            setStatus(error.message || 'Could not search locations. Try again.', true);
+        } finally {
+            searchButton.disabled = false;
+        }
+    });
+
+    async function loadWeather(location, button) {
+        const oldText = button.querySelector('.locname')?.textContent || 'location';
+        setStatus(`Loading weather for ${oldText}…`);
+        document.querySelectorAll('.location').forEach(item => item.disabled = true);
+
+        const params = new URLSearchParams({
+            latitude: location.latitude,
+            longitude: location.longitude,
+            name: location.name,
+            state: location.state || 'Not available',
+            district: location.district || 'Not available'
+        });
+
+        try {
+            const response = await fetch(`/api/weather?${params.toString()}`);
+            const weather = await readApiResponse(response);
+
+            document.getElementById('weatherName').textContent = weather.location.name;
+            document.getElementById('weatherPlace').textContent =
+                [weather.location.district, weather.location.state, weather.location.country]
+                    .filter(value => value && value !== 'Not available').join(', ');
+            document.getElementById('temperature').textContent =
+                Number(weather.temperatureCelsius).toFixed(1);
+            document.getElementById('condition').textContent = weather.condition || 'Condition unavailable';
+            document.getElementById('feelsLike').textContent =
+                weather.feelsLikeCelsius == null ? 'Not available' :
+                    `${Number(weather.feelsLikeCelsius).toFixed(1)} °C`;
+            document.getElementById('humidity').textContent =
+                weather.humidityPercent == null ? 'Not available' : `${weather.humidityPercent}%`;
+            document.getElementById('observedAt').textContent = weather.observedAt || 'Not available';
+            document.getElementById('timezone').textContent = weather.timezone || 'Not available';
+
+            weatherEmpty.style.display = 'none';
+            weatherCard.style.display = 'block';
+            setStatus(`Weather loaded for ${weather.location.name}.`);
+        } catch (error) {
+            setStatus(error.message || 'Could not load weather. Please try again.', true);
+        } finally {
+            document.querySelectorAll('.location').forEach(item => item.disabled = false);
+        }
+    }
+</script>
+</body>
+</html>

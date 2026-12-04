@@ -7,28 +7,28 @@ import com.kodewala.ecommerce.model.Order;
 
 public class OrderRepository {
 
-	private List<Order> orders = new ArrayList<>();
+    private final List<Order> orders = new ArrayList<>();
 
-	// Save order
-	public void save(Order order) {
-		orders.add(order);
-	}
+    // Save order
+    public void save(Order order) {
+        orders.add(order);
+    }
 
-	// Find all orders
-	public List<Order> findAll() {
-		return orders;
-	}
+    // Find all orders
+    public List<Order> findAll() {
+        return new ArrayList<>(orders);
+    }
 
-	// Find order by id
-	public Order findById(int orderId) {
+    // Find order by ID
+    public Order findById(int orderId) {
 
-		for (Order order : orders) {
+        for (Order order : orders) {
 
-			if (order.getOrderId() == orderId) {
-				return order;
-			}
-		}
+            if (order.getOrderId() == orderId) {
+                return order;
+            }
+        }
 
-		return null;
-	}
+        return null;
+    }
 }

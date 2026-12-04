@@ -16,23 +16,25 @@ import com.kodewala.ecommerce.repository.ProductRepository;
 
 public class OrderService {
 
-    private OrderRepository orderRepository;
-    private ProductRepository productRepository;
-    private CartService cartService;
+    private final OrderRepository orderRepository;
+    private final ProductRepository productRepository;
+    private final CartService cartService;
 
-    public OrderService(OrderRepository orderRepository,
-                        ProductRepository productRepository,
-                        CartService cartService) {
+    public OrderService(
+            OrderRepository orderRepository,
+            ProductRepository productRepository,
+            CartService cartService) {
 
         this.orderRepository = orderRepository;
         this.productRepository = productRepository;
         this.cartService = cartService;
     }
-    
+
     // Place order
     public Order placeOrder(int customerId) {
 
-        List<CartItem> cartItems = cartService.viewCart(customerId);
+        List<CartItem> cartItems =
+                cartService.viewCart(customerId);
 
         if (cartItems.isEmpty()) {
             throw new InvalidOrderException(
@@ -40,39 +42,9 @@ public class OrderService {
             );
         }
 
-        // Validate stock before changing anything
-        for (CartItem cartItem : cartItems) {
+        validateStock(cartItems);
 
-            Product product =
-                    productRepository.findById(cartItem.getProductId());
-
-            if (product == null) {
-                throw new ProductNotFoundException(
-                        "Product with ID "
-                        + cartItem.getProductId()
-                        + " does not exist."
-                );
-            }
-
-            if (cartItem.getQuantity() > product.getQuantity()) {
-                throw new InsufficientStockException(
-                        "Insufficient stock for product ID "
-                        + product.getProductId()
-                );
-            }
-        }
-
-        // Reduce inventory only after all items pass validation
-        for (CartItem cartItem : cartItems) {
-
-            Product product =
-                    productRepository.findById(cartItem.getProductId());
-
-            product.setQuantity(
-                    product.getQuantity()
-                            - cartItem.getQuantity()
-            );
-        }
+        reduceInventory(cartItems);
 
         double totalAmount =
                 cartItems.stream()
@@ -96,8 +68,52 @@ public class OrderService {
 
         return order;
     }
-    
-    // Private method to generate a unique order ID
+
+    // Validate stock for every cart item before changing inventory
+    private void validateStock(List<CartItem> cartItems) {
+
+        for (CartItem cartItem : cartItems) {
+
+            Product product =
+                    productRepository.findById(
+                            cartItem.getProductId()
+                    );
+
+            if (product == null) {
+                throw new ProductNotFoundException(
+                        "Product with ID "
+                                + cartItem.getProductId()
+                                + " does not exist."
+                );
+            }
+
+            if (cartItem.getQuantity() > product.getQuantity()) {
+                throw new InsufficientStockException(
+                        "Insufficient stock for product ID "
+                                + product.getProductId()
+                );
+            }
+        }
+    }
+
+    // Reduce inventory after successful stock validation
+    private void reduceInventory(List<CartItem> cartItems) {
+
+        for (CartItem cartItem : cartItems) {
+
+            Product product =
+                    productRepository.findById(
+                            cartItem.getProductId()
+                    );
+
+            product.setQuantity(
+                    product.getQuantity()
+                            - cartItem.getQuantity()
+            );
+        }
+    }
+
+    // Generate a unique order ID
     private int generateOrderId() {
 
         return orderRepository.findAll()
@@ -106,7 +122,7 @@ public class OrderService {
                 .max()
                 .orElse(1000) + 1;
     }
-    
+
     // Get order by ID
     public Order getOrderById(int orderId) {
 
@@ -114,38 +130,75 @@ public class OrderService {
 
         if (order == null) {
             throw new InvalidOrderException(
-                    "Order with ID " + orderId + " does not exist."
+                    "Order with ID " + orderId
+                            + " does not exist."
             );
         }
 
         return order;
     }
-    
+
     // Get all orders
     public List<Order> getAllOrders() {
         return orderRepository.findAll();
     }
-    
+
     // Get all orders for a specific customer
     public List<Order> getOrdersByCustomer(int customerId) {
 
         return orderRepository.findAll()
                 .stream()
-                .filter(order -> order.getCustomerId() == customerId)
+                .filter(order ->
+                        order.getCustomerId() == customerId)
                 .toList();
     }
-    
-    // Cancel order
-    public void cancelOrder(int orderId) {
 
-        Order order = getOrderById(orderId);
+    // Update order status with valid status transitions
+    public void updateOrderStatus(int orderId, OrderStatus newStatus) {
 
-        if (order.getOrderStatus() == OrderStatus.CANCELLED) {
+        if (newStatus == null) {
             throw new InvalidOrderException(
-                    "Order with ID " + orderId + " is already cancelled."
+                    "Order status cannot be null."
             );
         }
 
-        order.setOrderStatus(OrderStatus.CANCELLED);
+        Order order = getOrderById(orderId);
+        OrderStatus currentStatus = order.getOrderStatus();
+
+        if (currentStatus == newStatus) {
+            throw new InvalidOrderException(
+                    "Order with ID " + orderId
+                            + " is already " + newStatus + "."
+            );
+        }
+
+        boolean validTransition = switch (currentStatus) {
+            case PLACED ->
+                    newStatus == OrderStatus.CONFIRMED
+                            || newStatus == OrderStatus.CANCELLED;
+
+            case CONFIRMED ->
+                    newStatus == OrderStatus.SHIPPED
+                            || newStatus == OrderStatus.CANCELLED;
+
+            case SHIPPED ->
+                    newStatus == OrderStatus.DELIVERED;
+
+            case DELIVERED, CANCELLED -> false;
+        };
+
+        if (!validTransition) {
+            throw new InvalidOrderException(
+                    "Invalid order status transition: "
+                            + currentStatus + " -> " + newStatus
+            );
+        }
+
+        order.setOrderStatus(newStatus);
+    }
+
+    // Cancel order
+    public void cancelOrder(int orderId) {
+        updateOrderStatus(orderId, OrderStatus.CANCELLED);
     }
 }

@@ -9,21 +9,27 @@ import com.kodewala.ecommerce.model.Customer;
 
 public class CustomerRepository {
 
-	private Map<Integer, Customer> customers = new HashMap<>();
+    private final Map<Integer, Customer> customers = new HashMap<>();
+    private int nextCustomerId = 1001;
 
-	// Save customer
-	public void save(Customer customer) {
-		customers.put(customer.getCustomerId(), customer);
-	}
+    // Save customer and generate Customer ID automatically
+    public Customer save(Customer customer) {
 
-	// Find customer by id
-	public Customer findById(int customerId) {
-		return customers.get(customerId);
-	}
+        int customerId = nextCustomerId++;
 
-	// Find all customers
-	public List<Customer> findAll() {
-		return new ArrayList<>(customers.values());
-	}
+        customer.setCustomerId(customerId);
+        customers.put(customerId, customer);
 
+        return customer;
+    }
+
+    // Find customer by ID
+    public Customer findById(int customerId) {
+        return customers.get(customerId);
+    }
+
+    // Find all customers
+    public List<Customer> findAll() {
+        return new ArrayList<>(customers.values());
+    }
 }
